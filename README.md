@@ -55,5 +55,5 @@ API Gateway ──► Lambda (profit engine + optimizer)
 
 ## Notes
 
-- All numbers are illustrative. Fee percentages are simplified assumptions, not any marketplace's official rate card.
+- All numbers are illustrative and shown in USD for a global audience. Fee percentages are simplified assumptions, not any marketplace's official rate card.
 - Shop name and products are fictional.

@@ -1,14 +1,13 @@
 // ProfitLoop demo logic. Everything runs in the browser; no API keys, no backend.
 
-const rp = (n) => (n < 0 ? "−Rp" : "Rp") + Math.abs(Math.round(n)).toLocaleString("id-ID");
-const rpShort = (n) => {
+const usd = (n) => (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usdShort = (n) => {
   const a = Math.abs(n), s = n < 0 ? "−" : "";
-  if (a >= 1e9) return `${s}Rp${(a / 1e9).toFixed(1).replace(".", ",")} M`;
-  if (a >= 1e6) return `${s}Rp${(a / 1e6).toFixed(1).replace(".", ",")} jt`;
-  if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)} rb`;
-  return `${s}Rp${Math.round(a)}`;
+  if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${s}$${(a / 1e3).toFixed(1)}k`;
+  return `${s}$${Math.round(a)}`;
 };
-const pct = (n) => (n * 100).toFixed(1).replace(".", ",") + "%";
+const pct = (n) => (n * 100).toFixed(1) + "%";
 
 // ---------- Profit engine ----------
 function unitEconomics(p) {
@@ -53,7 +52,7 @@ function bestPlan(budget, hours) {
     }
     if (cost <= budget && time <= hours && gain > best.gain) best = { gain, cost, time, picked };
   }
-  best.picked.sort((a, b) => b.gain / (b.fixCost + 50000 * b.hours) - a.gain / (a.fixCost + 50000 * a.hours));
+  best.picked.sort((a, b) => b.gain / (b.fixCost + 5 * b.hours) - a.gain / (a.fixCost + 5 * a.hours));
   const chosen = new Set(best.picked.map((i) => i.id));
   best.deferred = items.filter((i) => !chosen.has(i.id));
   return best;
@@ -69,10 +68,10 @@ function renderKpis() {
   const losers = rows.filter((r) => r.netUnit < 0).length;
   const w = WEEKS, revGrowth = (w[3].revenue - w[0].revenue) / w[0].revenue, profGrowth = (w[3].profit - w[0].profit) / w[0].profit;
   const kpis = [
-    { label: "Revenue", value: rpShort(totals.revenue), delta: `+${pct(revGrowth)} week 1 → 4`, dir: "up" },
-    { label: "Net profit", value: rpShort(totals.net), delta: `${pct(profGrowth)} week 1 → 4`, dir: "down" },
+    { label: "Revenue", value: usdShort(totals.revenue), delta: `+${pct(revGrowth)} week 1 → 4`, dir: "up" },
+    { label: "Net profit", value: usdShort(totals.net), delta: `${pct(profGrowth)} week 1 → 4`, dir: "down" },
     { label: "Net margin", value: pct(totals.net / totals.revenue), delta: `${losers} products losing money`, dir: "down" },
-    { label: "Fees + returns", value: rpShort(totals.fees + totals.returns), delta: `${pct((totals.fees + totals.returns) / totals.revenue)} of revenue`, dir: "down" }
+    { label: "Fees + returns", value: usdShort(totals.fees + totals.returns), delta: `${pct((totals.fees + totals.returns) / totals.revenue)} of revenue`, dir: "down" }
   ];
   document.getElementById("kpis").innerHTML = kpis.map((k) => `
     <div class="kpi"><div class="label">${k.label}</div><div class="value">${k.value}</div><div class="delta ${k.dir}">${k.delta}</div></div>`).join("");
@@ -88,7 +87,7 @@ function renderChart() {
     svg += `<rect x="${x}" y="${H - 30 - rh}" width="${bwid * 0.48}" height="${rh}" rx="4" fill="#D6D3D1"/>`;
     svg += `<rect x="${x + bwid * 0.52}" y="${H - 30 - ph}" width="${bwid * 0.48}" height="${ph}" rx="4" fill="#E8553A"/>`;
     svg += `<text x="${x + bwid / 2}" y="${H - 10}" text-anchor="middle" font-size="12" fill="#57534E" font-family="Geist, sans-serif">${w.label}</text>`;
-    svg += `<text x="${x + bwid * 0.76}" y="${H - 36 - ph}" text-anchor="middle" font-size="11" fill="#B23A22" font-family="Geist Mono, monospace">${rpShort(w.profit)}</text>`;
+    svg += `<text x="${x + bwid * 0.76}" y="${H - 36 - ph}" text-anchor="middle" font-size="11" fill="#B23A22" font-family="Geist Mono, monospace">${usdShort(w.profit)}</text>`;
   });
   svg += `<text x="${W - pad}" y="14" text-anchor="end" font-size="11" fill="#57534E" font-family="Geist, sans-serif">Profit bars scaled ×4 for readability</text></svg>`;
   document.getElementById("chart").innerHTML = svg;
@@ -100,10 +99,10 @@ function renderTable() {
     const s = status(r);
     return `<tr>
       <td class="sku">${r.sku}</td><td class="name">${r.name}</td>
-      <td class="num">${r.units.toLocaleString("id-ID")}</td>
-      <td class="num">${rpShort(r.revenue)}</td>
-      <td class="num ${r.netUnit < 0 ? "neg" : ""}">${rp(r.netUnit)}</td>
-      <td class="num ${r.net < 0 ? "neg" : ""}">${rpShort(r.net)}</td>
+      <td class="num">${r.units.toLocaleString("en-US")}</td>
+      <td class="num">${usdShort(r.revenue)}</td>
+      <td class="num ${r.netUnit < 0 ? "neg" : ""}">${usd(r.netUnit)}</td>
+      <td class="num ${r.net < 0 ? "neg" : ""}">${usdShort(r.net)}</td>
       <td class="num ${r.margin < 0 ? "neg" : ""}">${pct(r.margin)}</td>
       <td><span class="chip ${s.cls}">${s.text}</span></td></tr>`;
   }).join("");
@@ -116,7 +115,7 @@ function renderIssues() {
       <div class="issue-top"><span class="sku">${i.sku}</span><span class="muted small">${i.source}</span></div>
       <h3>${i.title}</h3>
       <p class="muted small">${i.mentions ? i.mentions + " mentions this month" : "Detected from the numbers"}</p>
-      <div class="cost">${rpShort(i.monthlyCost)}<span class="muted small"> / month</span></div>
+      <div class="cost">${usdShort(i.monthlyCost)}<span class="muted small"> / month</span></div>
     </div>`).join("");
 }
 
@@ -125,11 +124,11 @@ function renderPlan() {
   const hours = Number(document.getElementById("hours").value) || 0;
   const plan = bestPlan(budget, hours);
   document.getElementById("plan-summary").innerHTML = plan.picked.length
-    ? `<div class="muted small">Expected profit recovered</div><div class="big">+${rpShort(plan.gain)} / month</div><div class="muted small">uses ${rp(plan.cost)} · ${plan.time} jam</div>`
+    ? `<div class="muted small">Expected profit recovered</div><div class="big">+${usd(plan.gain)} / month</div><div class="muted small">uses ${usd(plan.cost)} · ${plan.time} hrs</div>`
     : `<div class="muted small">Nothing fits these limits yet. Add budget or time.</div>`;
   document.getElementById("plan-list").innerHTML = plan.picked.map((i) => `
     <li><div><h3>${i.title} <span class="sku">· ${i.sku}</span></h3><p class="muted small">${i.fix}</p></div>
-    <div><div class="gain">+${rpShort(i.gain)}/bln</div><div class="meta">${i.fixCost ? rpShort(i.fixCost) : "Rp0"} · ${i.hours} jam</div></div></li>`).join("");
+    <div><div class="gain">+${usd(i.gain)}/mo</div><div class="meta">${i.fixCost ? usd(i.fixCost) : "$0"} · ${i.hours} hrs</div></div></li>`).join("");
   document.getElementById("plan-deferred").textContent = plan.deferred.length
     ? `Deferred for now (${plan.deferred.length}): ${plan.deferred.map((d) => d.title.toLowerCase()).join("; ")}. Raise the budget or hours to see how the plan changes.`
     : "Every known issue fits this week.";
@@ -140,34 +139,36 @@ function renderPlan() {
 function answer(q) {
   const t = q.toLowerCase();
   const losers = rows.filter((r) => r.netUnit < 0);
-  if (/(rugi|loss|losing|minus)/.test(t)) {
-    if (!losers.length) return "Tidak ada produk yang rugi bulan ini.";
-    return `<b>${losers.length} produk rugi setelah semua potongan:</b>\n` +
-      losers.map((r) => `• ${r.sku} ${r.name}: ${rp(r.netUnit)} per unit (${rpShort(r.net)} sebulan)`).join("\n") +
-      `\n\nPenyebab terbesar di SK-07 adalah iklan Rp24.000/unit dan retur 18%. Lihat rencana aksi untuk langkah yang muat di budget minggu ini.`;
+  const budgetVal = Number(document.getElementById("budget").value) || 0;
+  const hoursVal = document.getElementById("hours").value;
+  if (/(los|negative|minus|rugi)/.test(t)) {
+    if (!losers.length) return "No product is losing money this month.";
+    return `<b>${losers.length} products lose money after every fee:</b>\n` +
+      losers.map((r) => `• ${r.sku} ${r.name}: ${usd(r.netUnit)} per unit (${usd(r.net)} this month)`).join("\n") +
+      `\n\nThe biggest driver on SK-07 is $1.50 of ads per unit plus an 18% return rate. See the action plan for the fixes that fit this week's budget.`;
   }
-  if (/(retur|return|komplain|complaint|keluhan|ulasan|review)/.test(t)) {
+  if (/(return|complain|review|issue|cost the most|retur|keluhan)/.test(t)) {
     const top = [...ISSUES].filter((i) => i.mentions).sort((a, b) => b.monthlyCost - a.monthlyCost).slice(0, 3);
-    return `<b>Keluhan yang paling mahal:</b>\n` + top.map((i) => `• ${i.title} (${i.sku}): ${i.mentions} keluhan, ≈${rpShort(i.monthlyCost)}/bulan`).join("\n") +
-      `\n\nSize chart SK-07 paling layak diperbaiki dulu: biayanya kecil, dampaknya besar.`;
+    return `<b>The most expensive complaints:</b>\n` + top.map((i) => `• ${i.title} (${i.sku}): ${i.mentions} mentions, ≈${usd(i.monthlyCost)}/month`).join("\n") +
+      `\n\nThe SK-07 size chart is the best first fix: it costs little and recovers the most.`;
   }
-  if (/(budget|prioritas|priority|minggu|week|plan|rencana|apa yang harus)/.test(t)) {
+  if (/(budget|priorit|week|plan|should i|next)/.test(t)) {
     const p = renderPlan();
-    return `<b>Dengan ${rp(Number(document.getElementById("budget").value) || 0)} dan ${document.getElementById("hours").value} jam minggu ini:</b>\n` +
-      p.picked.map((i, k) => `${k + 1}. ${i.title} (${i.sku}) → +${rpShort(i.gain)}/bulan`).join("\n") +
-      `\n\nSisanya ditunda karena biaya atau waktunya lebih besar dari dampaknya saat ini.`;
+    return `<b>With ${usd(budgetVal)} and ${hoursVal} hours this week:</b>\n` +
+      p.picked.map((i, k) => `${k + 1}. ${i.title} (${i.sku}) → +${usd(i.gain)}/month`).join("\n") +
+      `\n\nThe rest is deferred: right now it costs more time or money than it wins back.`;
   }
-  if (/(profit|untung|laba|margin|berapa)/.test(t)) {
-    return `Bulan ini omzet ${rpShort(totals.revenue)}, profit bersih ${rpShort(totals.net)} (margin ${pct(totals.net / totals.revenue)}).\n` +
-      `Potongan platform + retur memakan ${pct((totals.fees + totals.returns) / totals.revenue)} dari omzet. Omzet naik tiap minggu, tapi profit turun — tanda ada produk yang tumbuh sambil rugi.`;
+  if (/(profit|margin|earn|make|how much|revenue)/.test(t)) {
+    return `This month: revenue ${usdShort(totals.revenue)}, net profit ${usdShort(totals.net)} (margin ${pct(totals.net / totals.revenue)}).\n` +
+      `Platform fees and returns take ${pct((totals.fees + totals.returns) / totals.revenue)} of revenue. Revenue grows every week while profit falls, a sign that some products grow at a loss.`;
   }
-  if (/(harga|price|naik)/.test(t)) {
-    return `SK-03 Daster Rayon dijual di bawah biaya setelah potongan (${rp(rows.find((r) => r.sku === "SK-03").netUnit)}/unit). Menaikkan harga Rp4.000 dan menjual bundling 2 pcs membuatnya kembali untung tanpa menambah biaya iklan.`;
+  if (/(price|pricing|raise)/.test(t)) {
+    return `SK-03 Rayon House Dress sells below cost after fees (${usd(rows.find((r) => r.sku === "SK-03").netUnit)} per unit). Raising the price by $0.25 and offering a 2-pack bundle makes it profitable without more ad spend.`;
   }
-  return "Di mode demo aku menjawab dari data toko contoh ini. Coba tanya: “produk mana yang rugi?”, “keluhan apa yang paling mahal?”, atau “apa prioritas minggu ini?”.";
+  return "In demo mode I answer from this sample shop's data. Try: “Which products lose money?”, “Which complaints cost the most?”, or “What should I fix this week?”.";
 }
 
-const SUGGESTIONS = ["Produk mana yang rugi?", "Keluhan apa yang paling mahal?", "Apa prioritas minggu ini?", "Berapa profit bulan ini?"];
+const SUGGESTIONS = ["Which products lose money?", "Which complaints cost the most?", "What should I fix this week?", "How much profit did I make?"];
 
 function addMsg(text, who) {
   const el = document.createElement("div");
@@ -185,7 +186,7 @@ function ask(q) {
 }
 
 function initChat() {
-  addMsg("Halo! Aku membaca data penjualan, potongan, iklan, dan keluhan pembeli toko ini. Mau mulai dari mana?", "bot");
+  addMsg("Hi! I read this shop\u2019s sales, fees, ads and buyer complaints. Where would you like to start?", "bot");
   document.getElementById("suggestions").innerHTML = SUGGESTIONS.map((s) => `<button type="button">${s}</button>`).join("");
   document.querySelectorAll("#suggestions button").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
   document.getElementById("chat-form").addEventListener("submit", (e) => {

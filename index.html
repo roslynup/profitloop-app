@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -80,10 +80,10 @@
         </div>
         <div class="constraints">
           <label>Budget this week
-            <div class="input-wrap"><span>Rp</span><input type="number" id="budget" value="500000" min="0" step="50000"></div>
+            <div class="input-wrap"><span>$</span><input type="number" id="budget" value="30" min="0" step="5"></div>
           </label>
           <label>Hours available
-            <div class="input-wrap"><input type="number" id="hours" value="5" min="0" step="0.5"><span>jam</span></div>
+            <div class="input-wrap"><input type="number" id="hours" value="5" min="0" step="0.5"><span>hrs</span></div>
           </label>
           <div class="plan-summary" id="plan-summary"></div>
         </div>
@@ -112,7 +112,7 @@
     <div class="chat-log" id="chat-log" aria-live="polite"></div>
     <div class="suggestions" id="suggestions"></div>
     <form class="chat-form" id="chat-form">
-      <input id="chat-input" type="text" placeholder="Contoh: produk mana yang rugi?" autocomplete="off" aria-label="Your question">
+      <input id="chat-input" type="text" placeholder="e.g. Which products lose money?" autocomplete="off" aria-label="Your question">
       <button class="btn" type="submit">Send</button>
     </form>
   </aside>
